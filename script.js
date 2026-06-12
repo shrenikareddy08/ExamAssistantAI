@@ -58,7 +58,7 @@ function updateSubjects() {
     options.map(s => `<option value="${s}">${s}</option>`).join("");
 }
 
-/* ---------------- SORTING ---------------- */
+/* ---------------- SORT ---------------- */
 function bubbleSort(arr) {
   let a = [...arr];
   for (let i = 0; i < a.length; i++) {
@@ -107,9 +107,8 @@ function generatePlan() {
   const output = document.getElementById("output");
 
   /* ---------------- VALIDATION ---------------- */
-
   if (!name || !subject) {
-    output.innerHTML = `<div class="card warn">⚠ Enter all required fields</div>`;
+    output.innerHTML = `<div class="card warn">⚠ Fill all fields</div>`;
     return;
   }
 
@@ -123,22 +122,20 @@ function generatePlan() {
     return;
   }
 
-  if (exam === "JEE" && (current > 300 || target > 300)) {
-    output.innerHTML = `<div class="card warn">⚠ JEE max score is 300</div>`;
-    return;
-  }
+  // FIXED RANGE CONTROL (IMPORTANT)
+  const maxScore = exam === "NEET" ? 720 : 300;
 
-  if (exam === "NEET" && (current > 720 || target > 720)) {
-    output.innerHTML = `<div class="card warn">⚠ NEET max score is 720</div>`;
+  if (current > maxScore || target > maxScore) {
+    output.innerHTML = `<div class="card warn">
+      ⚠ ${exam} max score is ${maxScore}
+    </div>`;
     return;
   }
 
   /* ---------------- DATA ---------------- */
-
   const topics = KNOWLEDGE_BASE[subject];
 
   const sorted = bubbleSort(topics);
-
   const mergeSorted = mergeSort([...topics]);
 
   const bfsPlan = sorted.map((t, i) =>
@@ -147,34 +144,26 @@ function generatePlan() {
 
   const weak = topics.filter(t => t.weight < 85);
 
-  const gap = target - current;
+  const gap = Math.abs(target - current);
 
   const avg = topics.reduce((s, t) => s + t.weight, 0) / topics.length;
 
-  const success = Math.max(0, Math.min(100, avg - gap * 0.05));
+  // FIXED SUCCESS MODEL (NO NEGATIVE IMPACT)
+  const success = Math.max(30, Math.min(99,
+    (avg * 0.7) + (100 - gap * 0.05)
+  ));
 
   const topAStar = sorted.slice(0, 3).map(t => t.topic);
-
   const topFocus = sorted.slice(0, 2).map(t => t.topic).join(" + ");
 
-  /* ---------------- AI INSIGHTS ---------------- */
-
+  /* ---------------- INSIGHT ---------------- */
   let insight = "";
-  let recommendation = "";
-
-  if (gap > 200) {
-    insight = "🚨 Critical Gap: Major improvement required.";
-    recommendation = "Focus only on top weight topics daily.";
-  } else if (gap > 100) {
-    insight = "⚠ High Gap: Needs structured preparation.";
-    recommendation = "Balance strong + weak topics daily.";
-  } else {
-    insight = "✅ Stable: Focus on revision & accuracy.";
-    recommendation = "Solve mock tests + revise weekly.";
-  }
+  if (gap > 200) insight = "🚨 Critical Gap: Strong effort needed.";
+  else if (gap > 100) insight = "⚠ High Gap: Needs structured plan.";
+  else insight = "✅ Stable: Focus on revision.";
 
   if (level === "Beginner") {
-    recommendation += " Start with basics before PYQs.";
+    insight += " Start from basics.";
   }
 
   const aiRecommendation = `
@@ -185,12 +174,11 @@ ${topAStar.join(", ")}
 ${mergeSorted.slice(0, 5).map(t => t.topic).join(" → ")}
 
 🧠 Insight:
-A* = best scoring topics first
-Merge = balanced learning path
+A* = high scoring topics first
+Merge = balanced structured path
 `;
 
   /* ---------------- OUTPUT ---------------- */
-
   output.innerHTML = `
 <div class="dashboard">
 
@@ -202,26 +190,26 @@ Merge = balanced learning path
   <div class="grid2">
 
     <div class="card">
-      <h3>📊 Score Intelligence</h3>
+      <h3>📊 Score</h3>
       <div class="big">${current} → ${target}</div>
       <p>Gap: ${gap}</p>
-      <p>Avg Strength: ${avg.toFixed(1)}</p>
+      <p>Avg: ${avg.toFixed(1)}</p>
     </div>
 
     <div class="card highlight">
-      <h3>🤖 AI Success Model</h3>
+      <h3>🤖 Success Model</h3>
       <div class="big">${success.toFixed(1)}%</div>
     </div>
 
   </div>
 
   <div class="card">
-    <h3>📚 BFS Learning Path</h3>
+    <h3>📚 Learning Path</h3>
     ${bfsPlan}
   </div>
 
   <div class="card">
-    <h3>⭐ A* Ranking</h3>
+    <h3>⭐ Ranking</h3>
     ${sorted.map(t => `
       <div class="row">
         <span>${t.topic}</span>
@@ -231,7 +219,7 @@ Merge = balanced learning path
   </div>
 
   <div class="card">
-    <h3>🧠 DFS Weak Areas</h3>
+    <h3>🧠 Weak Areas</h3>
     ${weak.length
       ? weak.map(w => `<div class="warn">⚠ ${w.topic}</div>`).join("")
       : `<div class="good">No Weak Areas</div>`
@@ -239,13 +227,13 @@ Merge = balanced learning path
   </div>
 
   <div class="card highlight">
-    <h3>🤖 AI Insights</h3>
+    <h3>🤖 AI Insight</h3>
     <p>${insight}</p>
     <p><b>Top Focus:</b> ${topFocus}</p>
   </div>
 
   <div class="card highlight">
-    <h3>🎯 AI Recommendation Engine</h3>
+    <h3>🎯 Recommendation Engine</h3>
     <pre>${aiRecommendation}</pre>
   </div>
 
