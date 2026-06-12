@@ -58,7 +58,7 @@ function updateSubjects() {
     options.map(s => `<option value="${s}">${s}</option>`).join("");
 }
 
-/* ---------------- SORT ---------------- */
+/* ---------------- SORTING ---------------- */
 function bubbleSort(arr) {
   let a = [...arr];
   for (let i = 0; i < a.length; i++) {
@@ -122,7 +122,6 @@ function generatePlan() {
     return;
   }
 
-  // FIXED RANGE CONTROL (IMPORTANT)
   const maxScore = exam === "NEET" ? 720 : 300;
 
   if (current > maxScore || target > maxScore) {
@@ -148,7 +147,6 @@ function generatePlan() {
 
   const avg = topics.reduce((s, t) => s + t.weight, 0) / topics.length;
 
-  // FIXED SUCCESS MODEL (NO NEGATIVE IMPACT)
   const success = Math.max(30, Math.min(99,
     (avg * 0.7) + (100 - gap * 0.05)
   ));
@@ -156,7 +154,7 @@ function generatePlan() {
   const topAStar = sorted.slice(0, 3).map(t => t.topic);
   const topFocus = sorted.slice(0, 2).map(t => t.topic).join(" + ");
 
-  /* ---------------- INSIGHT ---------------- */
+  /* ---------------- INSIGHTS ---------------- */
   let insight = "";
   if (gap > 200) insight = "🚨 Critical Gap: Strong effort needed.";
   else if (gap > 100) insight = "⚠ High Gap: Needs structured plan.";
@@ -166,16 +164,55 @@ function generatePlan() {
     insight += " Start from basics.";
   }
 
+  /* ---------------- RECOMMENDATION ENGINE ---------------- */
+
+  const top3 = sorted.slice(0, 3);
+  const weakTopics = weak.slice(0, 3);
+
+  let studyStrategy = "";
+  let dailyPlan = "";
+  let revisionPlan = "";
+
+  if (gap > 200) {
+    studyStrategy = "🚨 Emergency Mode: Focus only on high-weight topics + basics.";
+    dailyPlan = "3 hrs core + 2 hrs practice + 1 mock test";
+    revisionPlan = "Revise formulas daily";
+  } else if (gap > 100) {
+    studyStrategy = "⚠ Balanced Mode: Mix strong + weak topics.";
+    dailyPlan = "2 hrs strong + 2 hrs weak + 1 mock test";
+    revisionPlan = "Alternate day revision";
+  } else {
+    studyStrategy = "✅ Optimization Mode: Focus on accuracy.";
+    dailyPlan = "Revision + PYQs + mocks";
+    revisionPlan = "Weekly revision cycle";
+  }
+
+  if (level === "Beginner") {
+    studyStrategy += " Start with NCERT basics.";
+  }
+
+  const weakFocus = weakTopics.length
+    ? weakTopics.map(t => t.topic).join(", ")
+    : "No weak areas detected";
+
   const aiRecommendation = `
-🎯 A* Priority:
-${topAStar.join(", ")}
+🎯 TOP PRIORITY:
+${top3.map(t => "- " + t.topic).join("\n")}
 
-⚡ Merge Strategy:
+⚠ WEAK FOCUS:
+${weakFocus}
+
+🔥 STRATEGY:
+${studyStrategy}
+
+📅 DAILY PLAN:
+${dailyPlan}
+
+🔁 REVISION:
+${revisionPlan}
+
+⚡ MERGE FLOW:
 ${mergeSorted.slice(0, 5).map(t => t.topic).join(" → ")}
-
-🧠 Insight:
-A* = high scoring topics first
-Merge = balanced structured path
 `;
 
   /* ---------------- OUTPUT ---------------- */
