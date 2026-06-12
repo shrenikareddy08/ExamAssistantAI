@@ -49,33 +49,29 @@ function updateSubjects() {
   const exam = document.getElementById("exam").value;
   const subject = document.getElementById("subject");
 
-  let options = [];
-
-  if (exam === "JEE") options = ["Maths", "Physics", "Chemistry"];
-  else options = ["Biology", "Physics", "Chemistry"];
+  let options = exam === "JEE"
+    ? ["Maths", "Physics", "Chemistry"]
+    : ["Biology", "Physics", "Chemistry"];
 
   subject.innerHTML =
     `<option value="">Select Subject</option>` +
     options.map(s => `<option value="${s}">${s}</option>`).join("");
 }
 
-/* ---------------- BUBBLE SORT ---------------- */
+/* ---------------- SORTING ---------------- */
 function bubbleSort(arr) {
   let a = [...arr];
-  let steps = [];
 
   for (let i = 0; i < a.length; i++) {
     for (let j = 0; j < a.length - 1; j++) {
       if (a[j].weight < a[j + 1].weight) {
         [a[j], a[j + 1]] = [a[j + 1], a[j]];
-        steps.push([...a]);
       }
     }
   }
-  return steps;
+  return a;
 }
 
-/* ---------------- MERGE SORT ---------------- */
 function mergeSort(arr) {
   if (arr.length <= 1) return arr;
 
@@ -122,7 +118,6 @@ function generatePlan() {
     return;
   }
 
-  /* ---------------- TOPICS ---------------- */
   const topics = KNOWLEDGE_BASE[subject] || [];
 
   if (!topics.length) {
@@ -131,32 +126,23 @@ function generatePlan() {
     return;
   }
 
-  /* ---- rest of your existing logic continues here ---- */
-
-}
-
-  /* A* SORT */
+  /* ---------------- LOGIC ---------------- */
   const sorted = [...topics].sort((a, b) => b.weight - a.weight);
 
-  /* BFS PLAN */
   const bfsPlan = sorted.map((t, i) =>
     `<div class="row"><span class="tag">Week ${i + 1}</span> ${t.topic}</div>`
   ).join("");
 
-  /* DFS WEAK */
   const weak = topics.filter(t => t.weight < 85);
 
-  /* SCORE ENGINE */
   const gap = target - current;
   const avg = topics.reduce((s, t) => s + t.weight, 0) / topics.length;
 
   const success = Math.max(45, Math.min(98, avg - gap * 0.10));
 
-  /* SORTING */
-  const bubbleFinal = bubbleSort([...topics]).slice(-1)[0] || topics;
+  const bubbleFinal = bubbleSort([...topics]);
   const mergeFinal = mergeSort([...topics]);
 
-  /* ---------------- AI INSIGHTS ---------------- */
   let insight = "";
   let recommendation = "";
 
@@ -175,23 +161,19 @@ function generatePlan() {
     recommendation += " Start with basics before PYQs.";
   }
 
-  /* ---------------- A* + MERGE RECOMMENDATION ENGINE ---------------- */
-  const topAStar = sorted.slice(0, 3).map(t => t.topic);
-  const mergeFlow = mergeFinal.slice(0, 5).map(t => t.topic);
+  const topFocus = sorted.slice(0, 2).map(t => t.topic).join(" + ");
 
   const aiRecommendation = `
 🎯 A* Priority Focus:
-${topAStar.join(", ")}
+${sorted.slice(0, 3).map(t => t.topic).join(", ")}
 
 ⚡ Learning Flow (Merge Strategy):
-${mergeFlow.join(" → ")}
+${mergeFinal.slice(0, 5).map(t => t.topic).join(" → ")}
 
 🧠 Insight:
 A* gives highest scoring topics first,
-Merge Sort gives structured balanced preparation path.
+Merge Sort gives structured preparation path.
 `;
-
-  const topFocus = sorted.slice(0, 2).map(t => t.topic).join(" + ");
 
   /* ---------------- OUTPUT ---------------- */
   document.getElementById("output").innerHTML = `
@@ -234,7 +216,7 @@ Merge Sort gives structured balanced preparation path.
   </div>
 
   <div class="card">
-    <h3>🧠 DFS Weak Areas</h3>
+    <h3>🧠 Weak Areas</h3>
     ${weak.length
       ? weak.map(w => `<div class="warn">⚠ ${w.topic}</div>`).join("")
       : `<div class="good">No Weak Areas</div>`
@@ -250,25 +232,6 @@ Merge Sort gives structured balanced preparation path.
   <div class="card highlight">
     <h3>🎯 AI Recommendation Engine</h3>
     <pre>${aiRecommendation}</pre>
-  </div>
-
-  <div class="grid2">
-
-    <div class="card">
-      <h3>🐢 Bubble Sort</h3>
-      <div>${bubbleFinal.map(x => x.topic).join(" → ")}</div>
-    </div>
-
-    <div class="card">
-      <h3>⚡ Merge Sort</h3>
-      ${mergeFinal.map((t, i) => `
-        <div class="row">
-          <span class="tag">#${i + 1}</span>
-          ${t.topic}
-        </div>
-      `).join("")}
-    </div>
-
   </div>
 
 </div>
