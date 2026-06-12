@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PathFinder AI</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+
+<div class="container">
+
+  <div class="header">
+    <h1>🎓 PathFinder AI</h1>
+    <p>AI Powered Competitive Exam Coach</p>
+  </div>
+
+  <!-- INPUT FORM -->
+  <div class="formBox">
+
+    <input id="name" placeholder="Student Name" />
+
+    <select id="exam" onchange="updateSubjects()">
+      <option value="JEE">JEE (MPC)</option>
+      <option value="NEET">NEET (BiPC)</option>
+    </select>
+
+    <select id="subject">
+      <option value="">Select Subject</option>
+    </select>
+
+    <input id="current" type="number" placeholder="Current Score" />
+    <input id="target" type="number" placeholder="Target Score" />
+
+    <select id="level">
+      <option value="Beginner">Beginner</option>
+      <option value="Intermediate">Intermediate</option>
+      <option value="Advanced">Advanced</option>
+    </select>
+
+    <button onclick="generatePlan()">Generate AI Plan</button>
+
+  </div>
+
+  <!-- OUTPUT -->
+  <div id="output"></div>
+
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
