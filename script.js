@@ -109,6 +109,20 @@ function generatePlan() {
   const target = Number(document.getElementById("target").value);
   const level = document.getElementById("level").value;
 
+  /* ---------------- VALIDATION ---------------- */
+  if (
+    (exam === "JEE" && (current > 300 || target > 300)) ||
+    (exam === "NEET" && (current > 720 || target > 720))
+  ) {
+    document.getElementById("output").innerHTML =
+      `<div class="card warn">
+        ⚠ Enter suitable score values for ${exam}
+        <br/>JEE max: 300 | NEET max: 720
+      </div>`;
+    return;
+  }
+
+  /* ---------------- TOPICS ---------------- */
   const topics = KNOWLEDGE_BASE[subject] || [];
 
   if (!topics.length) {
@@ -116,6 +130,10 @@ function generatePlan() {
       "<div class='card'>⚠ Please select subject properly</div>";
     return;
   }
+
+  /* ---- rest of your existing logic continues here ---- */
+
+}
 
   /* A* SORT */
   const sorted = [...topics].sort((a, b) => b.weight - a.weight);
