@@ -58,9 +58,40 @@ function updateSubjects() {
     options.map(s => `<option value="${s}">${s}</option>`).join("");
 }
 
-/* ---------------- SORT ---------------- */
-function sortTopics(topics) {
-  return [...topics].sort((a, b) => b.weight - a.weight);
+/* ---------------- SORTING ---------------- */
+function bubbleSort(arr) {
+  let a = [...arr];
+  for (let i = 0; i < a.length; i++) {
+    for (let j = 0; j < a.length - 1; j++) {
+      if (a[j].weight < a[j + 1].weight) {
+        [a[j], a[j + 1]] = [a[j + 1], a[j]];
+      }
+    }
+  }
+  return a;
+}
+
+function mergeSort(arr) {
+  if (arr.length <= 1) return arr;
+
+  const mid = Math.floor(arr.length / 2);
+
+  return merge(
+    mergeSort(arr.slice(0, mid)),
+    mergeSort(arr.slice(mid))
+  );
+}
+
+function merge(left, right) {
+  let res = [];
+
+  while (left.length && right.length) {
+    res.push(
+      left[0].weight > right[0].weight ? left.shift() : right.shift()
+    );
+  }
+
+  return res.concat(left, right);
 }
 
 /* ---------------- MAIN ENGINE ---------------- */
@@ -77,13 +108,8 @@ function generatePlan() {
 
   /* ---------------- VALIDATION ---------------- */
 
-  if (!name) {
-    output.innerHTML = `<div class="card warn">⚠ Enter student name</div>`;
-    return;
-  }
-
-  if (!subject) {
-    output.innerHTML = `<div class="card warn">⚠ Select subject</div>`;
+  if (!name || !subject) {
+    output.innerHTML = `<div class="card warn">⚠ Enter all required fields</div>`;
     return;
   }
 
@@ -111,12 +137,15 @@ function generatePlan() {
 
   const topics = KNOWLEDGE_BASE[subject];
 
-  if (!topics) {
-    output.innerHTML = `<div class="card warn">⚠ Invalid subject</div>`;
-    return;
-  }
+  const sorted = bubbleSort(topics);
 
-  const sorted = sortTopics(topics);
+  const mergeSorted = mergeSort([...topics]);
+
+  const bfsPlan = sorted.map((t, i) =>
+    `<div class="row"><span class="tag">Week ${i + 1}</span> ${t.topic}</div>`
+  ).join("");
+
+  const weak = topics.filter(t => t.weight < 85);
 
   const gap = target - current;
 
@@ -124,76 +153,104 @@ function generatePlan() {
 
   const success = Math.max(0, Math.min(100, avg - gap * 0.05));
 
-  const weak = topics.filter(t => t.weight < 85);
-
-  const bfsPlan = sorted.map((t, i) =>
-    `<div class="row"><span class="tag">Week ${i + 1}</span> ${t.topic}</div>`
-  ).join("");
+  const topAStar = sorted.slice(0, 3).map(t => t.topic);
 
   const topFocus = sorted.slice(0, 2).map(t => t.topic).join(" + ");
 
+  /* ---------------- AI INSIGHTS ---------------- */
+
   let insight = "";
-  if (gap > 200) insight = "🚨 Critical Gap";
-  else if (gap > 100) insight = "⚠ High Gap";
-  else insight = "✅ Stable";
+  let recommendation = "";
+
+  if (gap > 200) {
+    insight = "🚨 Critical Gap: Major improvement required.";
+    recommendation = "Focus only on top weight topics daily.";
+  } else if (gap > 100) {
+    insight = "⚠ High Gap: Needs structured preparation.";
+    recommendation = "Balance strong + weak topics daily.";
+  } else {
+    insight = "✅ Stable: Focus on revision & accuracy.";
+    recommendation = "Solve mock tests + revise weekly.";
+  }
+
+  if (level === "Beginner") {
+    recommendation += " Start with basics before PYQs.";
+  }
+
+  const aiRecommendation = `
+🎯 A* Priority:
+${topAStar.join(", ")}
+
+⚡ Merge Strategy:
+${mergeSorted.slice(0, 5).map(t => t.topic).join(" → ")}
+
+🧠 Insight:
+A* = best scoring topics first
+Merge = balanced learning path
+`;
 
   /* ---------------- OUTPUT ---------------- */
 
   output.innerHTML = `
-    <div class="dashboard">
+<div class="dashboard">
 
-      <div class="card header">
-        <h2>🎓 PathFinder AI</h2>
-        <p>${name} | ${exam} | ${subject} | ${level}</p>
-      </div>
+  <div class="card header">
+    <h2>🎓 PathFinder AI Engine</h2>
+    <p>${name} | ${exam} | ${subject} | Level: ${level}</p>
+  </div>
 
-      <div class="grid2">
+  <div class="grid2">
 
-        <div class="card">
-          <h3>📊 Score</h3>
-          <div class="big">${current} → ${target}</div>
-          <p>Gap: ${gap}</p>
-          <p>Avg: ${avg.toFixed(1)}</p>
-        </div>
-
-        <div class="card highlight">
-          <h3>🤖 Success</h3>
-          <div class="big">${success.toFixed(1)}%</div>
-        </div>
-
-      </div>
-
-      <div class="card">
-        <h3>📚 Learning Path</h3>
-        ${bfsPlan}
-      </div>
-
-      <div class="card">
-        <h3>⭐ Ranking</h3>
-        ${sorted.map(t => `
-          <div class="row">
-            <span>${t.topic}</span>
-            <b>${t.weight}</b>
-          </div>
-        `).join("")}
-      </div>
-
-      <div class="card">
-        <h3>🧠 Weak Areas</h3>
-        ${weak.length
-          ? weak.map(w => `<div class="warn">⚠ ${w.topic}</div>`).join("")
-          : `<div class="good">No Weak Areas</div>`
-        }
-      </div>
-
-      <div class="card highlight">
-        <h3>🤖 AI Insight</h3>
-        <p>${insight}</p>
-        <p><b>Top Focus:</b> ${topFocus}</p>
-      </div>
-
+    <div class="card">
+      <h3>📊 Score Intelligence</h3>
+      <div class="big">${current} → ${target}</div>
+      <p>Gap: ${gap}</p>
+      <p>Avg Strength: ${avg.toFixed(1)}</p>
     </div>
-  `;
+
+    <div class="card highlight">
+      <h3>🤖 AI Success Model</h3>
+      <div class="big">${success.toFixed(1)}%</div>
+    </div>
+
+  </div>
+
+  <div class="card">
+    <h3>📚 BFS Learning Path</h3>
+    ${bfsPlan}
+  </div>
+
+  <div class="card">
+    <h3>⭐ A* Ranking</h3>
+    ${sorted.map(t => `
+      <div class="row">
+        <span>${t.topic}</span>
+        <b>${t.weight}</b>
+      </div>
+    `).join("")}
+  </div>
+
+  <div class="card">
+    <h3>🧠 DFS Weak Areas</h3>
+    ${weak.length
+      ? weak.map(w => `<div class="warn">⚠ ${w.topic}</div>`).join("")
+      : `<div class="good">No Weak Areas</div>`
+    }
+  </div>
+
+  <div class="card highlight">
+    <h3>🤖 AI Insights</h3>
+    <p>${insight}</p>
+    <p><b>Top Focus:</b> ${topFocus}</p>
+  </div>
+
+  <div class="card highlight">
+    <h3>🎯 AI Recommendation Engine</h3>
+    <pre>${aiRecommendation}</pre>
+  </div>
+
+</div>
+`;
 }
 
 /* ---------------- INIT ---------------- */
